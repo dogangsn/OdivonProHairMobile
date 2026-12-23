@@ -46,4 +46,4 @@ Yönlendirme `src/app/_layout.tsx` içinde `Stack.Protected` ile yapılır: otur
 
 ## Mağaza
 
-`app.json`: ad "Odivon", kimlik `com.odivon.hair`, şema `odivon://`, `hair.odivon.com/r/*` linkleri uygulamayı açacak şekilde ayarlı (sunucuda `apple-app-site-association` ve `assetlinks.json` yayınlanınca etkinleşir). Build için: `npx eas-cli@latest build`.
+`app.json`: ad "Odivon ProHair", kimlik `com.odivon.hair`, şema `odivon://`, `hair.odivon.com/r/*` linkleri uygulamayı açacak şekilde ayarlı (sunucuda `apple-app-site-association` ve `assetlinks.json` yayınlanınca etkinleşir). Build için: `npx eas-cli@latest build`.

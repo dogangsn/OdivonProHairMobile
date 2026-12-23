@@ -124,17 +124,25 @@ export function Spacer() {
 
 /* -------------------------------------------------------------- Brand */
 
-/** The Odivon mark alone: brand-gradient tile with the tilted white ring. */
+/** Same colours as the launcher icon in `assets/icon.png`. */
+const LOGO_NAVY = '#0F1829';
+const LOGO_PURPLE = '#9779FF';
+
+/** The Odivon mark alone: navy tile with the tilted purple ring, as on the launcher icon. */
 export function LogoMark({ size = 40 }: { size?: number }) {
   return (
-    <LinearGradient
-      colors={gradients.brand}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={{ width: size, height: size, borderRadius: size * 0.32, alignItems: 'center', justifyContent: 'center' }}
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size * 0.26,
+        backgroundColor: LOGO_NAVY,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
     >
-      <LogoRing size={size * 0.5} />
-    </LinearGradient>
+      <LogoRing size={size * 0.74} color={LOGO_PURPLE} />
+    </View>
   );
 }
 
@@ -146,9 +154,9 @@ function LogoRing({ size, color = '#FFFFFF' }: { size: number; color?: string })
         width: size,
         height: size,
         borderRadius: size,
-        borderWidth: size * 0.22,
+        borderWidth: size * 0.225,
         borderColor: color,
-        transform: [{ rotate: '-20deg' }, { scaleX: 0.85 }],
+        transform: [{ rotate: '34.5deg' }, { scaleX: 0.84 }],
       }}
     />
   );
@@ -177,18 +185,22 @@ export function LogoLoader({ size = 56 }: { size?: number }) {
     <Animated.View
       accessibilityRole="progressbar"
       accessibilityLabel="Yükleniyor"
-      style={[shadow(t, 2), { borderRadius: size * 0.32, transform: [{ scale }] }]}
+      style={[shadow(t, 2), { borderRadius: size * 0.26, transform: [{ scale }] }]}
     >
-      <LinearGradient
-        colors={gradients.brand}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{ width: size, height: size, borderRadius: size * 0.32, alignItems: 'center', justifyContent: 'center' }}
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size * 0.26,
+          backgroundColor: LOGO_NAVY,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
       >
         <Animated.View style={{ transform: [{ rotate }] }}>
-          <LogoRing size={size * 0.5} />
+          <LogoRing size={size * 0.74} color={LOGO_PURPLE} />
         </Animated.View>
-      </LinearGradient>
+      </View>
     </Animated.View>
   );
 }
