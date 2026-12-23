@@ -1,76 +1,73 @@
 import { useColorScheme } from 'react-native';
 
 /**
- * Odivon design tokens (same language as the web panel's v3 login: deep navy hero, indigo → violet
- * gradients, Plus Jakarta Sans, large radii, soft shadows).
+ * Odivon ProHair design tokens. The palette comes from the logo: navy `#0F1829` and purple `#9779FF`.
+ * Colours are flat (no gradients, blur or drop shadows), so Android and iOS look the same.
  */
 const light = {
   dark: false,
-  background: '#F5F6FB',
+  background: '#FFFFFF',
   surface: '#FFFFFF',
-  surfaceMuted: '#F0F2F8',
-  surfaceGlass: 'rgba(255,255,255,0.78)',
-  border: 'rgba(15,23,42,0.08)',
-  borderStrong: 'rgba(15,23,42,0.14)',
-  text: '#0F172A',
-  textMuted: '#64748B',
-  textSubtle: '#94A3B8',
-  primary: '#6366F1',
-  primaryDeep: '#4F46E5',
-  primarySoft: '#EEF0FF',
+  surfaceMuted: '#F4F3F8',
+  border: '#E6E4EE',
+  borderStrong: '#C9C6D6',
+  text: '#0F1829',
+  textMuted: '#5A6275',
+  textSubtle: '#6F778A',
+  /** Actions and selection. A deeper step of the logo purple, so white text on it stays readable. */
+  primary: '#6A45E8',
+  primarySoft: '#EFEBFF',
   onPrimary: '#FFFFFF',
-  success: '#059669',
-  successSoft: '#E7F8F1',
-  warning: '#B45309',
-  warningSoft: '#FFF5E1',
-  danger: '#E11D48',
-  dangerSoft: '#FFE9EE',
-  info: '#0284C7',
-  infoSoft: '#E5F4FD',
-  violet: '#7C3AED',
-  violetSoft: '#F3EBFF',
-  shadow: '#1E1B4B',
+  success: '#0B7A55',
+  successSoft: '#E3F5ED',
+  warning: '#9A5B00',
+  warningSoft: '#FDF0D9',
+  danger: '#C81E4A',
+  dangerSoft: '#FDE8ED',
+  info: '#0B6BA8',
+  infoSoft: '#E3F1FB',
+  /** The navy panel behind the most important thing on a screen. */
+  feature: '#0F1829',
 };
 
 const dark: typeof light = {
   dark: true,
-  background: '#0B1120',
-  surface: '#131B2E',
-  surfaceMuted: '#1A2440',
-  surfaceGlass: 'rgba(19,27,46,0.82)',
-  border: 'rgba(148,163,184,0.14)',
-  borderStrong: 'rgba(148,163,184,0.26)',
-  text: '#F1F5F9',
-  textMuted: '#94A3B8',
-  textSubtle: '#64748B',
-  primary: '#818CF8',
-  primaryDeep: '#6366F1',
-  primarySoft: 'rgba(99,102,241,0.18)',
-  onPrimary: '#FFFFFF',
-  success: '#34D399',
-  successSoft: 'rgba(16,185,129,0.16)',
-  warning: '#FBBF24',
-  warningSoft: 'rgba(245,158,11,0.16)',
-  danger: '#FB7185',
-  dangerSoft: 'rgba(244,63,94,0.16)',
-  info: '#38BDF8',
-  infoSoft: 'rgba(14,165,233,0.16)',
-  violet: '#C4B5FD',
-  violetSoft: 'rgba(139,92,246,0.18)',
-  shadow: '#000000',
+  background: '#0A101C',
+  surface: '#141D2F',
+  surfaceMuted: '#172135',
+  border: '#243049',
+  borderStrong: '#42506D',
+  text: '#F3F4F8',
+  textMuted: '#A6AEC0',
+  textSubtle: '#8791A6',
+  primary: '#9779FF',
+  primarySoft: '#262050',
+  onPrimary: '#0F1829',
+  success: '#4FD1A1',
+  successSoft: '#12332D',
+  warning: '#F5B74A',
+  warningSoft: '#382B14',
+  danger: '#FF8AA3',
+  dangerSoft: '#3B1A28',
+  info: '#6CBDF2',
+  infoSoft: '#132F47',
+  feature: '#18233A',
 };
+
+/** Fixed colours for content that sits on navy (`feature`, the welcome screen) in both themes. */
+export const brand = {
+  navy: '#0F1829',
+  purple: '#9779FF',
+  onNavy: '#FFFFFF',
+  onNavyMuted: '#B4BCCD',
+  navyLine: '#2C3954',
+} as const;
 
 export type Theme = typeof light;
 
 export function useTheme(): Theme {
   return useColorScheme() === 'dark' ? dark : light;
 }
-
-export const gradients = {
-  brand: ['#6366F1', '#8B5CF6', '#A855F7'] as const,
-  hero: ['#0B1026', '#1B1650', '#2A0F5C'] as const,
-  heroSoft: ['#4F46E5', '#7C3AED'] as const,
-};
 
 export const font = {
   regular: 'PlusJakartaSans_400Regular',
@@ -81,33 +78,4 @@ export const font = {
 } as const;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28, xxxl: 40 } as const;
-export const radius = { sm: 10, md: 14, lg: 20, xl: 28, pill: 999 } as const;
-
-/** Soft, colored elevation (iOS shadow + Android elevation + web boxShadow). */
-export function shadow(t: Theme, level: 1 | 2 | 3 = 1) {
-  const opacity = t.dark ? 0.4 : [0, 0.06, 0.1, 0.18][level];
-  const radiusPx = [0, 12, 20, 28][level];
-  return {
-    shadowColor: t.shadow,
-    shadowOpacity: opacity,
-    shadowRadius: radiusPx,
-    shadowOffset: { width: 0, height: level * 4 },
-    elevation: level * 3,
-  };
-}
-
-/** Stable pastel pair for avatars, picked from the name. */
-const AVATAR_PAIRS = [
-  ['#6366F1', '#A855F7'],
-  ['#0EA5E9', '#6366F1'],
-  ['#EC4899', '#F97316'],
-  ['#10B981', '#0EA5E9'],
-  ['#F59E0B', '#EF4444'],
-  ['#8B5CF6', '#EC4899'],
-] as const;
-
-export function avatarColors(name: string): readonly [string, string] {
-  let hash = 0;
-  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return AVATAR_PAIRS[hash % AVATAR_PAIRS.length];
-}
+export const radius = { sm: 8, md: 12, lg: 16, xl: 20, pill: 999 } as const;

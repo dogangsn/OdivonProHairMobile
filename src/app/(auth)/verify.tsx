@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { formatPhone } from '../../lib/phone';
 import { useSession } from '../../session/SessionProvider';
 import { AuthShell } from '../../ui/AuthShell';
-import { Button, ErrorBox, GradientButton, InfoBox, OtpInput } from '../../ui/components';
+import { Button, ErrorBox, InfoBox, OtpInput } from '../../ui/components';
 
 const RESEND_SECONDS = 60;
 
@@ -55,7 +55,7 @@ export default function VerifyCode() {
       <OtpInput value={code} onChange={setCode} onComplete={(v) => submit(v)} />
       <ErrorBox message={error} />
       <InfoBox message={info} />
-      <GradientButton title="Giriş yap" onPress={() => submit()} loading={busy} />
+      <Button title="Giriş yap" onPress={() => submit()} loading={busy} />
       <Button
         title={wait > 0 ? `Kodu tekrar gönder (${wait} sn)` : 'Kodu tekrar gönder'}
         variant="ghost"

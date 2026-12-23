@@ -1,24 +1,24 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { formatDate, isoDate, slugFromLink } from '../../../lib/dates';
+import { Platform, View } from 'react-native';
+import { formatLongDate, isoDate, slugFromLink } from '../../../lib/dates';
 import { loadBookings, loadProfile, type SavedBooking } from '../../../session/my-bookings';
 import {
-  ActionTile,
   Avatar,
-  Card,
+  Button,
   ErrorBox,
+  FeaturePanel,
   Field,
-  GradientButton,
-  Hero,
-  PressScale,
+  List,
   Row,
+  Screen,
   SectionHeader,
-  TAB_BAR_SPACE,
+  Tap,
+  TextLink,
   Txt,
 } from '../../../ui/components';
-import { font, radius, space, useTheme } from '../../../ui/theme';
+import { brand, space } from '../../../ui/theme';
 
 function greeting(): string {
   const h = new Date().getHours();
@@ -34,9 +34,7 @@ function greeting(): string {
  */
 export default function CustomerHome() {
   const router = useRouter();
-  const t = useTheme();
   const [link, setLink] = useState('');
-  const [showLink, setShowLink] = useState(Platform.OS === 'web');
   const [error, setError] = useState<string | null>(null);
   const [bookings, setBookings] = useState<SavedBooking[]>([]);
   const [name, setName] = useState<string | null>(null);
@@ -73,137 +71,90 @@ export default function CustomerHome() {
   }
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: t.background }}
-      contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + space.xl }}
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-    >
-      <Hero style={{ paddingBottom: space.xxxl }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <View style={{ flex: 1 }}>
-            <Txt variant="caption" color="rgba(199,210,254,0.85)">
-              {greeting()}
-            </Txt>
-            <Txt variant="title" color="#FFFFFF">
-              {name ? `${name} 👋` : 'Hoş geldin 👋'}
-            </Txt>
-          </View>
-          <PressScale onPress={() => router.push('/account')} accessibilityLabel="Hesabım">
-            <Avatar name={name ?? 'O'} size={46} />
-          </PressScale>
-        </Row>
-
-        <View style={{ marginTop: space.xl }}>
-          {next ? (
-            <PressScale
-              onPress={() => router.push({ pathname: '/booking/[slug]/[id]', params: { slug: next.slug, id: next.id } })}
-              accessibilityLabel="Yaklaşan randevu"
-            >
-              <View style={styles.glass}>
-                <Txt variant="label" color="rgba(199,210,254,0.9)">
-                  Yaklaşan randevun
-                </Txt>
-                <Txt variant="h2" color="#FFFFFF" style={{ marginTop: 6 }}>
-                  {next.salonName}
-                </Txt>
-                <Row gap={space.lg} style={{ marginTop: space.md }}>
-                  <Row gap={6}>
-                    <Ionicons name="calendar-outline" size={16} color="#C7D2FE" />
-                    <Text style={styles.glassMeta}>{formatDate(next.date)}</Text>
-                  </Row>
-                  <Row gap={6}>
-                    <Ionicons name="time-outline" size={16} color="#C7D2FE" />
-                    <Text style={styles.glassMeta}>{next.startTime}</Text>
-                  </Row>
-                  <View style={{ flex: 1 }} />
-                  <Ionicons name="arrow-forward-circle" size={28} color="#FFFFFF" />
-                </Row>
-              </View>
-            </PressScale>
-          ) : (
-            <View style={styles.glass}>
-              <Txt variant="h2" color="#FFFFFF">
-                Bir sonraki bakımın ne zaman?
-              </Txt>
-              <Txt variant="caption" color="rgba(224,231,255,0.8)" style={{ marginTop: 6 }}>
-                Salonunun QR kodunu okut ya da linkini yapıştır, saniyeler içinde randevunu al.
-              </Txt>
-            </View>
-          )}
+    <Screen>
+      <Row gap={space.lg}>
+        <View style={{ flex: 1 }}>
+          <Txt muted>{greeting()}</Txt>
+          <Txt variant="title" numberOfLines={1}>
+            {name ?? 'Hoş geldin'}
+          </Txt>
         </View>
-      </Hero>
+        <Tap onPress={() => router.push('/account')} accessibilityLabel="Hesabım">
+          <Avatar name={name ?? 'O'} size={48} />
+        </Tap>
+      </Row>
 
-      <View style={{ paddingHorizontal: space.xl, gap: space.lg, marginTop: space.xl }}>
-        <SectionHeader title="Salonunu aç" />
-        <Row gap={space.md} style={{ alignItems: 'stretch' }}>
-          {Platform.OS !== 'web' ? <ActionTile icon="qr-code" label="QR kod okut" tone="primary" onPress={() => router.push('/scan')} /> : null}
-          <ActionTile icon="link" label="Link yapıştır" tone="violet" onPress={() => setShowLink((s) => !s)} />
-        </Row>
+      {next ? (
+        <Tap
+          onPress={() => router.push({ pathname: '/booking/[slug]/[id]', params: { slug: next.slug, id: next.id } })}
+          accessibilityLabel={`Yaklaşan randevu, ${next.salonName}, ${formatLongDate(next.date)} ${next.startTime}`}
+        >
+          <FeaturePanel>
+            <Txt variant="caption" color={brand.onNavyMuted}>
+              Yaklaşan randevun
+            </Txt>
+            <Txt variant="kpi" color={brand.onNavy}>
+              {next.startTime}
+            </Txt>
+            <Txt color={brand.onNavy}>{formatLongDate(next.date)}</Txt>
+            <Row style={{ marginTop: space.xl, paddingTop: space.lg, borderTopWidth: 1, borderColor: brand.navyLine }}>
+              <Txt variant="h3" color={brand.onNavy} numberOfLines={1} style={{ flex: 1 }}>
+                {next.salonName}
+              </Txt>
+              <Ionicons name="arrow-forward" size={20} color={brand.purple} />
+            </Row>
+          </FeaturePanel>
+        </Tap>
+      ) : (
+        <FeaturePanel>
+          <Txt variant="title" color={brand.onNavy} style={{ marginRight: 96 }}>
+            Sıradaki tıraşın ne zaman?
+          </Txt>
+          <Txt color={brand.onNavyMuted} style={{ marginTop: space.xxl }}>
+            Salonunun QR kodunu okut ya da randevu linkini yapıştır, boş saatleri gör.
+          </Txt>
+        </FeaturePanel>
+      )}
 
-        {showLink ? (
-          <Card style={{ gap: space.md }}>
+      {salons.length > 0 ? (
+        <View style={{ gap: space.sm }}>
+          <SectionHeader title="Salonların" />
+          <List>
+            {salons.map((s) => (
+              <Row key={s.slug} gap={space.md} style={{ paddingVertical: space.md }}>
+                <Avatar name={s.salonName} size={44} />
+                <Txt variant="h3" numberOfLines={2} style={{ flex: 1 }}>
+                  {s.salonName}
+                </Txt>
+                <TextLink title="Randevu al" onPress={() => router.push({ pathname: '/salon/[slug]', params: { slug: s.slug } })} />
+              </Row>
+            ))}
+          </List>
+        </View>
+      ) : null}
+
+      <View style={{ gap: space.md }}>
+        <SectionHeader title={salons.length > 0 ? 'Başka bir salon aç' : 'Salonunu aç'} />
+        {Platform.OS !== 'web' ? <Button title="QR kodu okut" icon="qr-code-outline" onPress={() => router.push('/scan')} /> : null}
+        <Row gap={space.sm}>
+          <View style={{ flex: 1 }}>
             <Field
               icon="link-outline"
-              placeholder="hair.odivon.com/r/salon-adi"
+              placeholder="Randevu linkini yapıştır"
               autoCapitalize="none"
               autoCorrect={false}
               value={link}
               onChangeText={setLink}
               onSubmitEditing={openLink}
             />
-            <ErrorBox message={error} />
-            <GradientButton title="Salonu aç" onPress={openLink} />
-          </Card>
-        ) : null}
-
-        {salons.length > 0 ? (
-          <>
-            <SectionHeader title="Salonların" />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.md }} style={{ marginHorizontal: -space.xl }}>
-              <View style={{ width: space.xl - space.md }} />
-              {salons.map((s) => (
-                <Card
-                  key={s.slug}
-                  onPress={() => router.push({ pathname: '/salon/[slug]', params: { slug: s.slug } })}
-                  style={{ width: 200, gap: space.md }}
-                >
-                  <Avatar name={s.salonName} size={48} />
-                  <Txt variant="h3" numberOfLines={2}>
-                    {s.salonName}
-                  </Txt>
-                  <Row gap={4}>
-                    <Text style={{ color: t.primary, fontFamily: font.bold, fontSize: 13 }}>Tekrar randevu al</Text>
-                    <Ionicons name="arrow-forward" size={14} color={t.primary} />
-                  </Row>
-                </Card>
-              ))}
-              <View style={{ width: space.xl - space.md }} />
-            </ScrollView>
-          </>
-        ) : null}
-
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: t.primarySoft, borderColor: 'transparent' }} elevated={false}>
-          <Ionicons name="compass" size={28} color={t.primary} />
-          <View style={{ flex: 1 }}>
-            <Txt variant="bodyStrong">Salon bul çok yakında</Txt>
-            <Txt variant="caption" muted>
-              Yakınındaki salonları puan ve boş saatlerine göre keşfedebileceksin.
-            </Txt>
           </View>
-        </Card>
+          <Button title="Aç" variant="secondary" onPress={openLink} />
+        </Row>
+        <ErrorBox message={error} />
+        <Txt variant="caption" muted>
+          Yakınındaki salonları arama özelliği yakında geliyor.
+        </Txt>
       </View>
-    </ScrollView>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  glass: {
-    padding: space.lg + 2,
-    borderRadius: radius.lg + 2,
-    backgroundColor: 'rgba(255,255,255,0.09)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.16)',
-  },
-  glassMeta: { color: '#E0E7FF', fontFamily: font.semibold, fontSize: 14 },
-});

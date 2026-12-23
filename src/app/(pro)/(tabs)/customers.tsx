@@ -1,23 +1,23 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { salonApi } from '../../../api/salon';
 import { formatDate, formatMoney } from '../../../lib/dates';
-import { Avatar, Card, Empty, ErrorBox, Loading, Row, Screen, SearchBar, TAB_BAR_SPACE, Txt } from '../../../ui/components';
+import { Avatar, Empty, ErrorBox, Field, List, Loading, Row, Screen, Tap, Txt } from '../../../ui/components';
 import { space, useTheme } from '../../../ui/theme';
 
-function RoundAction({ icon, color, bg, onPress, label }: { icon: 'call' | 'logo-whatsapp'; color: string; bg: string; onPress: () => void; label: string }) {
+function ContactAction({ icon, onPress, label }: { icon: 'call-outline' | 'logo-whatsapp'; onPress: () => void; label: string }) {
+  const t = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityLabel={label} hitSlop={6} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-      <Ionicons name={icon} size={18} color={color} />
-    </Pressable>
+    <Tap onPress={onPress} accessibilityLabel={label} style={{ width: 44, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+      <Ionicons name={icon} size={22} color={t.primary} />
+    </Tap>
   );
 }
 
 /** Customer search with one-tap call / WhatsApp (detail screen is plan P8). */
 export default function Customers() {
-  const t = useTheme();
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
 
@@ -32,7 +32,7 @@ export default function Customers() {
   });
 
   return (
-    <Screen bottomInset={TAB_BAR_SPACE}>
+    <Screen>
       <View>
         <Txt variant="title">Müşteriler</Txt>
         {customers.data ? (
@@ -41,38 +41,41 @@ export default function Customers() {
           </Txt>
         ) : null}
       </View>
-      <SearchBar placeholder="Ad veya telefon ara" value={search} onChangeText={setSearch} />
+      <Field icon="search" placeholder="Ad veya telefon ara" autoCorrect={false} returnKeyType="search" value={search} onChangeText={setSearch} />
       {customers.isLoading ? <Loading /> : null}
       <ErrorBox message={customers.error instanceof Error ? customers.error.message : null} />
       {customers.data && customers.data.length === 0 ? <Empty icon="people-outline" title="Müşteri bulunamadı" /> : null}
-      {(customers.data ?? []).map((c) => {
-        const name = `${c.firstName} ${c.lastName}`.trim();
-        return (
-          <Card key={c.id}>
-            <Row gap={space.md}>
-              <Avatar name={name} size={46} />
-              <View style={{ flex: 1, gap: 2 }}>
+      <List>
+        {(customers.data ?? []).map((c) => {
+          const name = `${c.firstName} ${c.lastName}`.trim();
+          return (
+            <Row key={c.id} gap={space.md} style={{ paddingVertical: space.md }}>
+              <Avatar name={name} size={44} />
+              <View style={{ flex: 1 }}>
                 <Txt variant="h3" numberOfLines={1}>
                   {name}
                 </Txt>
                 <Txt variant="caption" muted numberOfLines={1}>
-                  {c.totalVisits} ziyaret
-                  {c.lastVisitDate ? ` · son ${formatDate(c.lastVisitDate.slice(0, 10))}` : ''}
-                  {c.totalSpent ? ` · ${formatMoney(c.totalSpent)}` : ''}
+                  {c.totalVisits} ziyaret{c.totalSpent ? ` · ${formatMoney(c.totalSpent)}` : ''}
                 </Txt>
+                {c.lastVisitDate ? (
+                  <Txt variant="caption" muted numberOfLines={1}>
+                    Son ziyaret {formatDate(c.lastVisitDate.slice(0, 10))}
+                  </Txt>
+                ) : null}
               </View>
-              <RoundAction icon="call" label="Ara" color={t.success} bg={t.successSoft} onPress={() => Linking.openURL(`tel:${c.phone}`)} />
-              <RoundAction
-                icon="logo-whatsapp"
-                label="WhatsApp"
-                color={t.success}
-                bg={t.successSoft}
-                onPress={() => Linking.openURL(`https://wa.me/${c.phone.replace(/\D/g, '')}`)}
-              />
+              <Row gap={0} style={{ marginRight: -10 }}>
+                <ContactAction icon="call-outline" label={`${name}, ara`} onPress={() => Linking.openURL(`tel:${c.phone}`)} />
+                <ContactAction
+                  icon="logo-whatsapp"
+                  label={`${name}, WhatsApp`}
+                  onPress={() => Linking.openURL(`https://wa.me/${c.phone.replace(/\D/g, '')}`)}
+                />
+              </Row>
             </Row>
-          </Card>
-        );
-      })}
+          );
+        })}
+      </List>
     </Screen>
   );
 }

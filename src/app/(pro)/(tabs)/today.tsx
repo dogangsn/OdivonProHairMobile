@@ -1,24 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 import { salonApi } from '../../../api/salon';
-import { AppointmentCard } from '../../../components/AppointmentCard';
-import { formatDate, formatMoney, isoDate } from '../../../lib/dates';
+import { AppointmentRow } from '../../../components/AppointmentRow';
+import { formatLongDate, formatMoney, isoDate } from '../../../lib/dates';
 import { useSession } from '../../../session/SessionProvider';
-import {
-  Avatar,
-  Empty,
-  ErrorBox,
-  Hero,
-  KpiCard,
-  Loading,
-  PressScale,
-  Row,
-  SectionHeader,
-  TAB_BAR_SPACE,
-  Txt,
-} from '../../../ui/components';
-import { space, useTheme } from '../../../ui/theme';
+import { Avatar, Empty, ErrorBox, FeaturePanel, List, Loading, Row, Screen, SectionHeader, Tap, Txt } from '../../../ui/components';
+import { brand, space, useTheme } from '../../../ui/theme';
+
+/** One of the small numbers under the day's revenue. */
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={{ flexShrink: 1 }}>
+      <Txt variant="h2" color={brand.onNavy}>
+        {value}
+      </Txt>
+      <Txt variant="caption" color={brand.onNavyMuted}>
+        {label}
+      </Txt>
+    </View>
+  );
+}
 
 function nowHm(): string {
   const d = new Date();
@@ -45,14 +47,16 @@ export default function Today() {
   const next = active.find((a) => a.endTime >= now && a.status !== 'completed');
   const refreshing = appointments.isRefetching || dashboard.isRefetching;
 
+  const d = dashboard.data;
+  const daySummary =
+    active.length > 0 ? `Bugün ${active.length} randevun var${next ? `, sıradaki ${next.startTime}` : ''}.` : 'Bugün için randevu yok.';
+
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: t.background }}
-      contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + space.xl }}
-      showsVerticalScrollIndicator={false}
+    <Screen
       refreshControl={
         <RefreshControl
-          tintColor="#FFFFFF"
+          tintColor={t.primary}
+          colors={[t.primary]}
           refreshing={refreshing}
           onRefresh={() => {
             appointments.refetch();
@@ -61,51 +65,48 @@ export default function Today() {
         />
       }
     >
-      <Hero style={{ paddingBottom: canSeeMoney ? space.xxxl + space.xxxl : space.xxxl }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <View style={{ flex: 1 }}>
-            <Txt variant="caption" color="rgba(199,210,254,0.85)">
-              {formatDate(today)}
-            </Txt>
-            <Txt variant="title" color="#FFFFFF" numberOfLines={1}>
-              {staff?.tenantName ?? 'Bugün'}
-            </Txt>
-          </View>
-          <PressScale onPress={() => router.push('/salon-account')} accessibilityLabel="Hesap">
-            <Avatar name={user?.email ?? staff?.tenantName ?? 'O'} size={46} />
-          </PressScale>
-        </Row>
-        <Txt color="rgba(224,231,255,0.85)" style={{ marginTop: space.md }}>
-          {appointments.data
-            ? active.length > 0
-              ? `Bugün ${active.length} randevun var${next ? `, sıradaki ${next.startTime}` : ''}.`
-              : 'Bugün için randevu yok.'
-            : ' '}
-        </Txt>
-      </Hero>
+      <Row gap={space.lg}>
+        <View style={{ flex: 1 }}>
+          <Txt variant="title" numberOfLines={1}>
+            {staff?.tenantName ?? 'Bugün'}
+          </Txt>
+          <Txt muted>{formatLongDate(today)}</Txt>
+        </View>
+        <Tap onPress={() => router.push('/salon-account')} accessibilityLabel="Hesap">
+          <Avatar name={staff?.tenantName ?? user?.email ?? 'O'} size={48} />
+        </Tap>
+      </Row>
 
-      <View style={{ paddingHorizontal: space.xl, gap: space.lg }}>
-        {canSeeMoney ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginTop: -(space.xxxl + space.xl) }}>
-            <KpiCard label="Günlük ciro" value={dashboard.data ? formatMoney(dashboard.data.todayRevenue) : '—'} icon="wallet" tone="success" />
-            <KpiCard label="Randevu" value={dashboard.data ? String(dashboard.data.todayAppointments) : '—'} icon="calendar" tone="primary" />
-            <KpiCard label="Onay bekleyen" value={dashboard.data ? String(dashboard.data.pendingAppointments) : '—'} icon="hourglass" tone="warning" />
-            <KpiCard label="Müşteri" value={dashboard.data ? String(dashboard.data.totalCustomers) : '—'} icon="people" tone="violet" />
-          </View>
-        ) : (
-          <View style={{ height: space.sm }} />
-        )}
+      {canSeeMoney ? (
+        <FeaturePanel>
+          <Txt variant="caption" color={brand.onNavyMuted}>
+            Bugünkü ciro
+          </Txt>
+          <Txt variant="kpi" color={brand.onNavy} fit style={{ marginRight: 104 }}>
+            {d ? formatMoney(d.todayRevenue) : '—'}
+          </Txt>
+          <Row gap={space.md} style={{ marginTop: space.xxl, alignItems: 'flex-start', justifyContent: 'space-between' }}>
+            <Stat label="Randevu" value={d ? String(d.todayAppointments) : '—'} />
+            <Stat label="Onay bekleyen" value={d ? String(d.pendingAppointments) : '—'} />
+            <Stat label="Müşteri" value={d ? String(d.totalCustomers) : '—'} />
+          </Row>
+        </FeaturePanel>
+      ) : null}
 
-        <SectionHeader title="Bugünün akışı" action="Takvim" onAction={() => router.push('/calendar')} />
-        {appointments.isLoading ? <Loading /> : null}
-        <ErrorBox message={appointments.error instanceof Error ? appointments.error.message : null} />
-        {appointments.data && list.length === 0 ? (
-          <Empty icon="cafe-outline" title="Bugün randevu yok" hint="Online randevu linkini paylaşarak boş saatlerini doldurabilirsin." />
-        ) : null}
-        {list.map((a) => (
-          <AppointmentCard key={a.id} appointment={a} highlight={a.id === next?.id} />
-        ))}
+      <View style={{ gap: space.xs }}>
+        <SectionHeader title="Bugünün akışı" action="Takvimi aç" onAction={() => router.push('/calendar')} />
+        {appointments.data && list.length > 0 ? <Txt muted>{daySummary}</Txt> : null}
       </View>
-    </ScrollView>
+      {appointments.isLoading ? <Loading /> : null}
+      <ErrorBox message={appointments.error instanceof Error ? appointments.error.message : null} />
+      {appointments.data && list.length === 0 ? (
+        <Empty icon="calendar-clear-outline" title="Bugün randevu yok" hint="Online randevu linkini paylaşarak boş saatlerini doldurabilirsin." />
+      ) : null}
+      <List>
+        {list.map((a) => (
+          <AppointmentRow key={a.id} appointment={a} highlight={a.id === next?.id} />
+        ))}
+      </List>
+    </Screen>
   );
 }

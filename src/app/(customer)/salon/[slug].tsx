@@ -2,31 +2,33 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { publicBooking } from '../../../api/public-booking';
 import type { PublicService } from '../../../api/types';
-import { addDays, dayLabel, formatDate, formatMoney, isoDate } from '../../../lib/dates';
+import { DayStrip } from '../../../components/DayStrip';
+import { addDays, formatDate, formatLongDate, formatMoney, isoDate } from '../../../lib/dates';
 import { formatPhone } from '../../../lib/phone';
 import { loadProfile, saveBooking, saveProfile } from '../../../session/my-bookings';
 import { useSession } from '../../../session/SessionProvider';
 import {
   Avatar,
-  Card,
+  Button,
   Chip,
+  DetailRow,
   Empty,
   ErrorBox,
   Field,
-  GradientButton,
-  IconBadge,
+  List,
   Loading,
-  PressScale,
+  Panel,
   Row,
+  Screen,
   Steps,
+  Tap,
   TopBar,
   Txt,
 } from '../../../ui/components';
-import { font, radius, shadow, space, useTheme } from '../../../ui/theme';
+import { font, radius, space, useTheme } from '../../../ui/theme';
 
 type Step = 'services' | 'staff' | 'time' | 'contact';
 const STEPS: Step[] = ['services', 'staff', 'time', 'contact'];
@@ -38,23 +40,50 @@ const STEP_TITLES: Record<Step, string> = {
 };
 const DAYS_AHEAD = 21;
 
-function SelectMark({ selected }: { selected: boolean }) {
+/** Checkbox square at the end of a service row. */
+function CheckMark({ checked }: { checked: boolean }) {
   const t = useTheme();
   return (
     <View
       style={{
         width: 26,
         height: 26,
-        borderRadius: 13,
-        borderWidth: selected ? 0 : 1.5,
-        borderColor: t.borderStrong,
-        backgroundColor: selected ? t.primary : 'transparent',
+        borderRadius: radius.sm,
+        borderWidth: 2,
+        borderColor: checked ? t.primary : t.borderStrong,
+        backgroundColor: checked ? t.primary : 'transparent',
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      {selected ? <Ionicons name="checkmark" size={16} color="#FFFFFF" /> : null}
+      {checked ? <Ionicons name="checkmark" size={18} color={t.onPrimary} /> : null}
     </View>
+  );
+}
+
+function StaffRow({ name, detail, icon, onPress }: { name: string; detail?: string; icon?: 'people-outline'; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Tap onPress={onPress} accessibilityLabel={name}>
+      <Row gap={space.lg} style={{ paddingVertical: space.lg }}>
+        {icon ? (
+          <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: t.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={icon} size={22} color={t.textMuted} />
+          </View>
+        ) : (
+          <Avatar name={name} size={48} />
+        )}
+        <View style={{ flex: 1 }}>
+          <Txt variant="h3">{name}</Txt>
+          {detail ? (
+            <Txt variant="caption" muted numberOfLines={1}>
+              {detail}
+            </Txt>
+          ) : null}
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={t.textSubtle} />
+      </Row>
+    </Tap>
   );
 }
 
@@ -63,7 +92,6 @@ export default function SalonBooking() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
   const t = useTheme();
-  const insets = useSafeAreaInsets();
   const { user } = useSession();
 
   const [step, setStep] = useState<Step>('services');
@@ -124,10 +152,10 @@ export default function SalonBooking() {
   }, [info.data?.workDays]);
 
   const slotGroups = useMemo(() => {
-    const groups: { label: string; icon: 'sunny-outline' | 'partly-sunny-outline' | 'moon-outline'; items: string[] }[] = [
-      { label: 'Sabah', icon: 'sunny-outline', items: [] },
-      { label: 'Öğleden sonra', icon: 'partly-sunny-outline', items: [] },
-      { label: 'Akşam', icon: 'moon-outline', items: [] },
+    const groups: { label: string; items: string[] }[] = [
+      { label: 'Sabah', items: [] },
+      { label: 'Öğleden sonra', items: [] },
+      { label: 'Akşam', items: [] },
     ];
     for (const s of slots.data ?? []) {
       const h = Number(s.slice(0, 2));
@@ -187,25 +215,9 @@ export default function SalonBooking() {
   }
 
   const shell = (body: React.ReactNode, footer?: React.ReactNode) => (
-    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.background }}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <View style={{ paddingHorizontal: space.xl, paddingTop: space.sm, gap: space.md }}>
-          <TopBar onBack={back} title={info.data?.tenantName} />
-        </View>
-        <ScrollView
-          contentContainerStyle={{ padding: space.xl, gap: space.lg, paddingBottom: 160 }}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {body}
-        </ScrollView>
-        {footer ? (
-          <View style={[styles.footer, shadow(t, 3), { backgroundColor: t.surface, borderColor: t.border, paddingBottom: Math.max(insets.bottom, space.lg) }]}>
-            {footer}
-          </View>
-        ) : null}
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    <Screen top={<TopBar onBack={back} title={info.data?.tenantName} />} footer={footer}>
+      {body}
+    </Screen>
   );
 
   if (info.isLoading) return shell(<Loading label="Salon yükleniyor" />);
@@ -227,7 +239,7 @@ export default function SalonBooking() {
   const summary = (
     <View style={{ flex: 1 }}>
       <Txt variant="caption" muted>
-        {chosen.length} hizmet · {minutes} dk{time ? ` · ${formatDate(date)} ${time}` : ''}
+        {step === 'time' && time ? `${formatDate(date)}, ${time}` : `${chosen.length} hizmet, ${minutes} dk`}
       </Txt>
       {showPrices ? <Txt variant="h2">{formatMoney(total)}</Txt> : <Txt variant="h3">{staffName ?? 'Randevu'}</Txt>}
     </View>
@@ -235,13 +247,12 @@ export default function SalonBooking() {
 
   const footer =
     step === 'services' && serviceIds.length > 0 ? (
-      <Row gap={space.lg}>{summary}<GradientButton title="Devam" onPress={() => setStep('staff')} style={{ minWidth: 140 }} /></Row>
+      <Row gap={space.lg}>{summary}<Button title="Devam" onPress={() => setStep('staff')} style={{ minWidth: 140 }} /></Row>
     ) : step === 'time' && time ? (
-      <Row gap={space.lg}>{summary}<GradientButton title="Devam" onPress={() => setStep('contact')} style={{ minWidth: 140 }} /></Row>
+      <Row gap={space.lg}>{summary}<Button title="Devam" onPress={() => setStep('contact')} style={{ minWidth: 140 }} /></Row>
     ) : step === 'contact' ? (
-      <GradientButton
+      <Button
         title={salon.requireBookingOtp && !otpSent ? 'Doğrulama kodu gönder' : 'Randevuyu onayla'}
-        icon="checkmark-circle"
         onPress={submit}
         loading={busy}
       />
@@ -249,44 +260,30 @@ export default function SalonBooking() {
 
   return shell(
     <>
+      <View style={{ gap: space.lg }}>
+        <Steps count={STEPS.length} current={stepIndex} />
+        <Txt variant="title">{STEP_TITLES[step]}</Txt>
+      </View>
+
       {step === 'services' ? (
-        <Card style={{ gap: space.md }}>
-          <Row gap={space.md}>
-            <Avatar name={salon.tenantName} size={56} />
-            <View style={{ flex: 1 }}>
-              <Txt variant="h2">{salon.tenantName}</Txt>
-              {salon.branchName ? <Txt variant="caption" muted>{salon.branchName}</Txt> : null}
-            </View>
-          </Row>
-          <Row gap={6}>
-            <Ionicons name="location-outline" size={15} color={t.textMuted} />
-            <Txt variant="caption" muted style={{ flex: 1 }}>
+        <Row gap={space.md} style={{ alignItems: 'flex-start' }}>
+          <Avatar name={salon.tenantName} size={48} />
+          <View style={{ flex: 1 }}>
+            {salon.branchName ? <Txt variant="h3">{salon.branchName}</Txt> : null}
+            <Txt variant="caption" muted>
               {salon.address}
             </Txt>
-          </Row>
-          <Row gap={6}>
-            <Ionicons name="time-outline" size={15} color={t.textMuted} />
             <Txt variant="caption" muted>
-              {salon.workDayStart} - {salon.workDayEnd}
+              Çalışma saatleri {salon.workDayStart} - {salon.workDayEnd}
             </Txt>
-          </Row>
-        </Card>
-      ) : null}
-
-      <View style={{ gap: space.md }}>
-        <Steps count={STEPS.length} current={stepIndex} />
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Txt variant="title">{STEP_TITLES[step]}</Txt>
-          <Txt variant="label" muted>
-            {stepIndex + 1}/{STEPS.length}
-          </Txt>
+          </View>
         </Row>
-      </View>
+      ) : null}
 
       {step === 'services' && (
         <>
           {categories.length > 1 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.xl, flexGrow: 0 }} contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.xl }}>
               <Chip label="Tümü" selected={!category} onPress={() => setCategory(null)} />
               {categories.map((c) => (
                 <Chip key={c} label={c} selected={category === c} onPress={() => setCategory(c)} />
@@ -294,113 +291,83 @@ export default function SalonBooking() {
             </ScrollView>
           ) : null}
           {services.isLoading ? <Loading /> : null}
-          {visibleServices.map((s) => {
-            const selected = serviceIds.includes(s.id);
-            return (
-              <Card
-                key={s.id}
-                onPress={() => setServiceIds((ids) => (selected ? ids.filter((id) => id !== s.id) : [...ids, s.id]))}
-                style={selected ? { borderColor: t.primary, borderWidth: 1.5, backgroundColor: t.dark ? t.surface : '#FBFBFF' } : undefined}
-              >
-                <Row gap={space.md}>
-                  <View style={{ flex: 1, gap: 4 }}>
-                    <Txt variant="h3">{s.name}</Txt>
-                    <Row gap={space.md}>
-                      <Row gap={4}>
-                        <Ionicons name="time-outline" size={14} color={t.textMuted} />
-                        <Txt variant="caption" muted>
-                          {s.durationMinutes} dk
-                        </Txt>
-                      </Row>
-                      {showPrices ? (
-                        <Text style={{ fontFamily: font.bold, color: t.primary, fontSize: 14 }}>{formatMoney(s.price)}</Text>
-                      ) : null}
-                    </Row>
-                  </View>
-                  <SelectMark selected={selected} />
-                </Row>
-              </Card>
-            );
-          })}
+          <List>
+            {visibleServices.map((s) => {
+              const selected = serviceIds.includes(s.id);
+              return (
+                <Tap
+                  key={s.id}
+                  onPress={() => setServiceIds((ids) => (selected ? ids.filter((id) => id !== s.id) : [...ids, s.id]))}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: selected }}
+                >
+                  <Row gap={space.lg} style={{ paddingVertical: space.lg }}>
+                    <View style={{ flex: 1 }}>
+                      <Txt variant="h3">{s.name}</Txt>
+                      <Txt variant="caption" muted>
+                        {s.durationMinutes} dk
+                      </Txt>
+                    </View>
+                    {showPrices ? <Txt variant="bodyStrong">{formatMoney(s.price)}</Txt> : null}
+                    <CheckMark checked={selected} />
+                  </Row>
+                </Tap>
+              );
+            })}
+          </List>
         </>
       )}
 
       {step === 'staff' && (
         <>
           {staff.isLoading ? <Loading /> : null}
-          <Card onPress={() => { setStaffId(undefined); setStaffName(null); setStep('time'); }}>
-            <Row gap={space.md}>
-              <IconBadge icon="sparkles" tone="violet" size={48} />
-              <View style={{ flex: 1 }}>
-                <Txt variant="h3">Fark etmez</Txt>
-                <Txt variant="caption" muted>
-                  En erken boş saati olan uzman
-                </Txt>
-              </View>
-              <Ionicons name="chevron-forward" size={20} color={t.textSubtle} />
-            </Row>
-          </Card>
-          {(staff.data ?? []).map((p) => (
-            <Card key={p.id} onPress={() => { setStaffId(p.id); setStaffName(p.name); setStep('time'); }}>
-              <Row gap={space.md}>
-                <Avatar name={p.name} size={48} />
-                <View style={{ flex: 1 }}>
-                  <Txt variant="h3">{p.name}</Txt>
-                  {p.specialties?.length ? (
-                    <Txt variant="caption" muted numberOfLines={1}>
-                      {p.specialties.join(' · ')}
-                    </Txt>
-                  ) : null}
-                </View>
-                <Ionicons name="chevron-forward" size={20} color={t.textSubtle} />
-              </Row>
-            </Card>
-          ))}
+          <List>
+            <StaffRow
+              name="Fark etmez"
+              detail="En erken boş saati olan uzman"
+              icon="people-outline"
+              onPress={() => { setStaffId(undefined); setStaffName(null); setStep('time'); }}
+            />
+            {(staff.data ?? []).map((p) => (
+              <StaffRow
+                key={p.id}
+                name={p.name}
+                detail={p.specialties?.join(', ')}
+                onPress={() => { setStaffId(p.id); setStaffName(p.name); setStep('time'); }}
+              />
+            ))}
+          </List>
         </>
       )}
 
       {step === 'time' && (
         <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }} style={{ marginHorizontal: -space.xl, paddingHorizontal: space.xl }}>
-            {days.map((d) => {
-              const iso = isoDate(d);
-              const active = iso === date;
-              return (
-                <PressScale key={iso} onPress={() => { setDate(iso); setTime(null); }} accessibilityLabel={formatDate(iso)}>
-                  <View
-                    style={[
-                      styles.day,
-                      { backgroundColor: active ? t.primary : t.surface, borderColor: active ? t.primary : t.border },
-                      active && shadow(t, 2),
-                    ]}
-                  >
-                    <Text style={{ fontFamily: font.semibold, fontSize: 12, color: active ? 'rgba(255,255,255,0.85)' : t.textMuted }}>{dayLabel(d)}</Text>
-                    <Text style={{ fontFamily: font.extrabold, fontSize: 20, color: active ? '#FFFFFF' : t.text }}>{d.getDate()}</Text>
-                  </View>
-                </PressScale>
-              );
-            })}
-            <View style={{ width: space.xl }} />
-          </ScrollView>
+          <DayStrip days={days} value={date} onChange={(iso) => { setDate(iso); setTime(null); }} />
           {slots.isLoading ? <Loading label="Boş saatler aranıyor" /> : null}
           <ErrorBox message={slots.error instanceof Error ? slots.error.message : null} />
           {slots.data && slots.data.length === 0 ? (
-            <Empty icon="moon-outline" title="Bu gün boş saat yok" hint="Başka bir gün seçmeyi dene." />
+            <Empty icon="calendar-clear-outline" title="Bu gün boş saat yok" hint="Başka bir gün seçmeyi dene." />
           ) : null}
           {slotGroups.map((g) => (
-            <View key={g.label} style={{ gap: space.sm }}>
-              <Row gap={6}>
-                <Ionicons name={g.icon} size={16} color={t.textMuted} />
-                <Txt variant="label" muted>
-                  {g.label}
-                </Txt>
-              </Row>
+            <View key={g.label} style={{ gap: space.md }}>
+              <Txt variant="h3">{g.label}</Txt>
               <View style={styles.slotGrid}>
-                {g.items.map((s) => (
-                  <View key={s} style={styles.slotCell}>
-                    <Chip label={s} selected={s === time} onPress={() => setTime(s)} />
-                  </View>
-                ))}
+                {g.items.map((s) => {
+                  const selected = s === time;
+                  return (
+                    <View key={s} style={styles.slotCell}>
+                      <Tap
+                        onPress={() => setTime(s)}
+                        accessibilityState={{ selected }}
+                        style={[styles.slot, { backgroundColor: selected ? t.primary : t.surfaceMuted }]}
+                      >
+                        <Text maxFontSizeMultiplier={1.3} style={{ fontFamily: font.semibold, fontSize: 16, color: selected ? t.onPrimary : t.text }}>
+                          {s}
+                        </Text>
+                      </Tap>
+                    </View>
+                  );
+                })}
               </View>
             </View>
           ))}
@@ -409,48 +376,34 @@ export default function SalonBooking() {
 
       {step === 'contact' && time && (
         <>
-          <Card style={{ gap: space.md }}>
-            <Row gap={space.md}>
-              <IconBadge icon="calendar" tone="primary" />
-              <View style={{ flex: 1 }}>
-                <Txt variant="h3">
-                  {formatDate(date)} · {time}
-                </Txt>
-                <Txt variant="caption" muted>
-                  {minutes} dk{staffName ? ` · ${staffName}` : ''}
-                </Txt>
-              </View>
-            </Row>
-            <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: t.border }} />
+          <Panel>
+            <View>
+              <Txt variant="h2">
+                {formatLongDate(date)}, {time}
+              </Txt>
+              <Txt muted>
+                {minutes} dk{staffName ? `, ${staffName}` : ''}
+              </Txt>
+            </View>
+            <View style={{ height: 1, backgroundColor: t.border }} />
             {chosen.map((s) => (
-              <Row key={s.id} style={{ justifyContent: 'space-between' }}>
-                <Txt>{s.name}</Txt>
-                {showPrices ? <Txt variant="bodyStrong">{formatMoney(s.price)}</Txt> : null}
-              </Row>
+              <DetailRow key={s.id} label={s.name} value={showPrices ? formatMoney(s.price) : `${s.durationMinutes} dk`} />
             ))}
-            {showPrices ? (
-              <Row style={{ justifyContent: 'space-between' }}>
-                <Txt variant="h3">Toplam</Txt>
-                <Txt variant="h2" color={t.primary}>
-                  {formatMoney(total)}
-                </Txt>
-              </Row>
-            ) : null}
-          </Card>
+            {showPrices ? <DetailRow strong label="Toplam" value={formatMoney(total)} /> : null}
+          </Panel>
           <Row gap={space.md}>
             <View style={{ flex: 1 }}>
-              <Field label="Ad" icon="person-outline" value={firstName} onChangeText={setFirstName} autoComplete="given-name" />
+              <Field label="Ad" value={firstName} onChangeText={setFirstName} autoComplete="given-name" />
             </View>
             <View style={{ flex: 1 }}>
               <Field label="Soyad" value={lastName} onChangeText={setLastName} autoComplete="family-name" />
             </View>
           </Row>
-          <Field label="Telefon" icon="call-outline" value={formatPhone(phone)} editable={false} />
-          <Field label="Salona not (isteğe bağlı)" icon="chatbubble-ellipses-outline" value={notes} onChangeText={setNotes} placeholder="Örn. saçım omuz hizasında" />
+          <Field label="Telefon" value={formatPhone(phone)} editable={false} />
+          <Field label="Salona not (isteğe bağlı)" value={notes} onChangeText={setNotes} placeholder="Örn. saçım omuz hizasında" />
           {otpSent ? (
             <Field
               label="SMS ile gelen kod"
-              icon="keypad-outline"
               keyboardType="number-pad"
               maxLength={6}
               value={otp}
@@ -468,18 +421,7 @@ export default function SalonBooking() {
 }
 
 const styles = StyleSheet.create({
-  footer: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingHorizontal: space.xl,
-    paddingTop: space.lg,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  day: { width: 58, height: 72, borderRadius: radius.lg, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  slotGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4 },
+  slotGrid: { flexDirection: 'row', flexWrap: 'wrap', margin: -4 },
   slotCell: { width: '25%', padding: 4 },
+  slot: { minHeight: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
 });

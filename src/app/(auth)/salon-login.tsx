@@ -1,17 +1,14 @@
 import * as WebBrowser from 'expo-web-browser';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { useState } from 'react';
-import { Pressable, Text } from 'react-native';
 import { config } from '../../config';
 import { auth } from '../../lib/firebase';
 import { authErrorMessage, useSession } from '../../session/SessionProvider';
 import { AuthShell } from '../../ui/AuthShell';
-import { ErrorBox, Field, GradientButton, InfoBox, Row, Txt } from '../../ui/components';
-import { font, useTheme } from '../../ui/theme';
+import { Button, ErrorBox, Field, InfoBox, Row, TextLink, Txt } from '../../ui/components';
 
 /** Salon owner / staff sign-in with the same e-mail and password as the web panel. */
 export default function SalonLogin() {
-  const t = useTheme();
   const { signInSalon } = useSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -50,7 +47,7 @@ export default function SalonLogin() {
   }
 
   return (
-    <AuthShell title="Tekrar hoş geldiniz 👋" subtitle="Salon hesabınıza giriş yapın.">
+    <AuthShell title="Salon girişi" subtitle="Web panelinde kullandığınız e-posta ve şifreyle girin.">
       <Field
         label="E-posta"
         icon="mail-outline"
@@ -72,22 +69,16 @@ export default function SalonLogin() {
         value={password}
         onChangeText={setPassword}
         onSubmitEditing={submit}
-        trailing={
-          <Pressable onPress={resetPassword} hitSlop={8}>
-            <Text style={{ color: t.primary, fontFamily: font.bold, fontSize: 13 }}>Şifremi unuttum</Text>
-          </Pressable>
-        }
+        trailing={<TextLink title="Şifremi unuttum" onPress={resetPassword} />}
       />
       <ErrorBox message={error} />
       <InfoBox message={info} />
-      <GradientButton title="Giriş yap" onPress={submit} loading={busy} />
-      <Row gap={4} style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
+      <Button title="Giriş yap" onPress={submit} loading={busy} />
+      <Row gap={4} style={{ flexWrap: 'wrap' }}>
         <Txt variant="caption" muted>
           Salonunuz henüz kayıtlı değil mi?
         </Txt>
-        <Pressable onPress={() => WebBrowser.openBrowserAsync(`${config.siteUrl}/auth/register`)} hitSlop={8}>
-          <Text style={{ color: t.primary, fontFamily: font.bold, fontSize: 13 }}>Ücretsiz kaydedin</Text>
-        </Pressable>
+        <TextLink title="Ücretsiz kaydedin" onPress={() => WebBrowser.openBrowserAsync(`${config.siteUrl}/auth/register`)} />
       </Row>
     </AuthShell>
   );

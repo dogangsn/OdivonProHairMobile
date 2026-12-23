@@ -2,19 +2,20 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { publicBooking } from '../../../../api/public-booking';
-import { formatDate, formatMoney } from '../../../../lib/dates';
+import { formatLongDate, formatMoney } from '../../../../lib/dates';
+import { formatPhone } from '../../../../lib/phone';
 import { loadBookings, type SavedBooking } from '../../../../session/my-bookings';
 import {
-  ActionTile,
-  Button,
-  Card,
+  ConfirmButton,
+  DetailRow,
   Empty,
   ErrorBox,
-  Hero,
+  List,
+  ListRow,
   Loading,
-  Row,
+  Panel,
   Screen,
   StatusPill,
   TopBar,
@@ -45,11 +46,10 @@ export default function BookingDetail() {
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/my-appointments'));
 
-  if (saved === undefined || appointment.isLoading) return <Screen><Loading /></Screen>;
+  if (saved === undefined || appointment.isLoading) return <Screen top={<TopBar onBack={close} />}><Loading /></Screen>;
   if (!saved) {
     return (
-      <Screen>
-        <TopBar onBack={close} />
+      <Screen top={<TopBar onBack={close} />}>
         <Empty icon="search-outline" title="Randevu bu cihazda bulunamadı" />
       </Screen>
     );
@@ -72,104 +72,50 @@ export default function BookingDetail() {
   }
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.background }} contentContainerStyle={{ paddingBottom: space.xxxl + space.xl }} showsVerticalScrollIndicator={false}>
-      <Hero style={{ paddingBottom: space.xxxl + space.xl }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Button title="" icon="chevron-back" variant="glass" compact onPress={close} />
-          {a ? <StatusPill status={a.status} /> : null}
-        </Row>
-        <View style={{ alignItems: 'center', gap: space.sm, marginTop: space.lg }}>
-          {fresh ? (
-            <View style={styles.check}>
-              <Ionicons name="checkmark" size={34} color="#FFFFFF" />
-            </View>
-          ) : null}
-          <Txt variant="title" color="#FFFFFF" center>
-            {fresh ? 'Randevun alındı!' : saved.salonName}
-          </Txt>
-          <Txt color="rgba(224,231,255,0.85)" center>
-            {fresh ? saved.salonName : 'Randevu detayı'}
-          </Txt>
-        </View>
-      </Hero>
-
-      <View style={{ paddingHorizontal: space.xl, gap: space.lg, marginTop: -(space.xxxl + space.md) }}>
-        <ErrorBox message={appointment.error instanceof Error ? appointment.error.message : null} />
-        {a ? (
-          <Card style={{ gap: space.md }}>
-            <Row gap={space.lg}>
-              <View style={{ flex: 1 }}>
-                <Txt variant="label" muted>
-                  Tarih
-                </Txt>
-                <Txt variant="h3">{formatDate(a.date)}</Txt>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Txt variant="label" muted>
-                  Saat
-                </Txt>
-                <Txt variant="h3">
-                  {a.startTime} - {a.endTime}
-                </Txt>
-              </View>
-            </Row>
-            <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: t.border }} />
-            {a.services.map((s) => (
-              <Row key={s.serviceName} style={{ justifyContent: 'space-between' }}>
-                <Txt>{s.serviceName}</Txt>
-                <Txt variant="caption" muted>
-                  {s.durationMinutes} dk
-                </Txt>
-              </Row>
-            ))}
-            {a.staffName ? (
-              <Row gap={6}>
-                <Ionicons name="person-outline" size={15} color={t.textMuted} />
-                <Txt variant="caption" muted>
-                  {a.staffName}
-                </Txt>
-              </Row>
-            ) : null}
-            {a.showPrices !== false ? (
-              <Row style={{ justifyContent: 'space-between' }}>
-                <Txt variant="h3">Toplam</Txt>
-                <Txt variant="h2" color={t.primary}>
-                  {formatMoney(a.totalPrice)}
-                </Txt>
-              </Row>
-            ) : null}
-          </Card>
-        ) : null}
-
-        <Row gap={space.md} style={{ alignItems: 'stretch' }}>
-          {info.data?.phone ? (
-            <ActionTile icon="call" label="Salonu ara" tone="success" onPress={() => Linking.openURL(`tel:${info.data!.phone}`)} />
-          ) : null}
-          {info.data?.address ? (
-            <ActionTile
-              icon="navigate"
-              label="Yol tarifi"
-              tone="info"
-              onPress={() => Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(info.data!.address)}`)}
-            />
-          ) : null}
-        </Row>
-        <ErrorBox message={error} />
-        {cancellable ? <Button title="Randevuyu iptal et" icon="close-circle-outline" variant="danger" onPress={cancel} loading={busy} /> : null}
+    <Screen top={<TopBar onBack={close} title={fresh ? undefined : 'Randevu'} right={a ? <StatusPill status={a.status} /> : null} />}>
+      <View style={{ gap: space.xs }}>
+        {fresh ? <Ionicons name="checkmark-circle" size={56} color={t.success} style={{ marginLeft: -4, marginBottom: space.sm }} /> : null}
+        <Txt variant="title">{fresh ? 'Randevun alındı' : saved.salonName}</Txt>
+        {fresh ? <Txt muted>{saved.salonName}</Txt> : null}
       </View>
-    </ScrollView>
+
+      <ErrorBox message={appointment.error instanceof Error ? appointment.error.message : null} />
+      {a ? (
+        <Panel>
+          <View>
+            <Txt variant="h2">
+              {a.startTime} - {a.endTime}
+            </Txt>
+            <Txt muted>
+              {formatLongDate(a.date)}
+              {a.staffName ? `, ${a.staffName}` : ''}
+            </Txt>
+          </View>
+          <View style={{ height: 1, backgroundColor: t.border }} />
+          {a.services.map((s) => (
+            <DetailRow key={s.serviceName} label={s.serviceName} value={`${s.durationMinutes} dk`} />
+          ))}
+          {a.showPrices !== false ? <DetailRow strong label="Toplam" value={formatMoney(a.totalPrice)} /> : null}
+        </Panel>
+      ) : null}
+
+      <List>
+        {info.data?.phone ? (
+          <ListRow icon="call-outline" title="Salonu ara" subtitle={formatPhone(info.data.phone)} onPress={() => Linking.openURL(`tel:${info.data!.phone}`)} />
+        ) : null}
+        {info.data?.address ? (
+          <ListRow
+            icon="navigate-outline"
+            title="Yol tarifi al"
+            subtitle={info.data.address}
+            onPress={() => Linking.openURL(`https://maps.google.com/?q=${encodeURIComponent(info.data!.address)}`)}
+          />
+        ) : null}
+      </List>
+      <ErrorBox message={error} />
+      {cancellable ? (
+        <ConfirmButton title="Randevuyu iptal et" question="Randevun iptal edilsin mi?" confirmTitle="Evet, iptal et" onConfirm={cancel} loading={busy} />
+      ) : null}
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  check: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#10B981',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 4,
-    borderColor: 'rgba(255,255,255,0.25)',
-  },
-});

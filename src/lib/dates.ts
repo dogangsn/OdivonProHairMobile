@@ -25,6 +25,15 @@ export function formatDate(iso: string): string {
   return `${d} ${MONTHS[m - 1]} ${DAY_NAMES[date.getDay()]}`;
 }
 
+const LONG_DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+const LONG_MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+
+/** `2026-11-18` → `18 Kasım Çarşamba`. */
+export function formatLongDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${d} ${LONG_MONTHS[m - 1]} ${LONG_DAYS[new Date(y, m - 1, d).getDay()]}`;
+}
+
 export function formatMoney(amount: number): string {
   return `${amount.toLocaleString('tr-TR', { maximumFractionDigits: 2 })} ₺`;
 }

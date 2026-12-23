@@ -1,22 +1,22 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { salonApi } from '../../../api/salon';
 import type { AppointmentStatus } from '../../../api/types';
-import { formatDate, formatMoney } from '../../../lib/dates';
+import { formatLongDate, formatMoney } from '../../../lib/dates';
+import { formatPhone } from '../../../lib/phone';
 import {
-  ActionTile,
   Avatar,
   Button,
-  Card,
+  ConfirmButton,
+  DetailRow,
   ErrorBox,
-  GradientButton,
-  Hero,
   Loading,
+  Panel,
   Row,
   Screen,
   StatusPill,
+  TopBar,
   Txt,
   type IconName,
 } from '../../../ui/components';
@@ -52,105 +52,97 @@ export default function AppointmentDetail() {
     },
   });
 
-  if (appointment.isLoading) return <Screen><Loading /></Screen>;
   const a = appointment.data;
-  if (!a) return <Screen><ErrorBox message={appointment.error instanceof Error ? appointment.error.message : 'Randevu bulunamadı.'} /></Screen>;
+  const topBar = <TopBar onBack={() => router.back()} title="Randevu" right={a ? <StatusPill status={a.status} /> : null} />;
+  if (appointment.isLoading) return <Screen top={topBar}><Loading /></Screen>;
+  if (!a) return <Screen top={topBar}><ErrorBox message={appointment.error instanceof Error ? appointment.error.message : 'Randevu bulunamadı.'} /></Screen>;
 
   const steps = NEXT[a.status] ?? [];
   const [main, ...rest] = steps;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.background }} contentContainerStyle={{ paddingBottom: space.xxxl + space.xl }} showsVerticalScrollIndicator={false}>
-      <Hero style={{ paddingBottom: space.xxxl + space.xl }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Button title="" icon="chevron-back" variant="glass" compact onPress={() => router.back()} />
-          <StatusPill status={a.status} />
-        </Row>
-        <View style={{ alignItems: 'center', gap: space.sm, marginTop: space.md }}>
-          <Avatar name={a.customerName} size={72} />
-          <Txt variant="title" color="#FFFFFF" center>
-            {a.customerName}
-          </Txt>
-          <Row gap={6}>
-            <Ionicons name="time-outline" size={16} color="#C7D2FE" />
-            <Txt color="rgba(224,231,255,0.9)">
-              {formatDate(a.date)} · {a.startTime} - {a.endTime}
-            </Txt>
-          </Row>
-        </View>
-      </Hero>
-
-      <View style={{ paddingHorizontal: space.xl, gap: space.lg, marginTop: -(space.xxxl + space.md) }}>
-        <Card style={{ gap: space.md }}>
-          {a.services.map((s, i) => (
-            <Row key={`${s.serviceId}-${i}`} style={{ justifyContent: 'space-between' }}>
-              <View style={{ flex: 1 }}>
-                <Txt variant="h3">{s.serviceName}</Txt>
-                <Txt variant="caption" muted>
-                  {s.durationMinutes} dk
-                </Txt>
-              </View>
-              <Txt variant="bodyStrong">{formatMoney(s.price)}</Txt>
-            </Row>
-          ))}
-          <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: t.border }} />
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Row gap={6}>
-              <Ionicons name="cut-outline" size={15} color={t.textMuted} />
-              <Txt variant="caption" muted>
-                {a.staffName}
-              </Txt>
-            </Row>
-            <Txt variant="h2" color={t.primary}>
-              {formatMoney(a.totalPrice)}
-            </Txt>
-          </Row>
-          {a.notes ? (
-            <View style={{ backgroundColor: t.surfaceMuted, borderRadius: 12, padding: space.md }}>
-              <Txt variant="caption">📝 {a.notes}</Txt>
-            </View>
-          ) : null}
-        </Card>
-
-        <ErrorBox message={update.error instanceof Error ? update.error.message : null} />
-        {main ? (
-          <GradientButton
+    <Screen
+      top={topBar}
+      footer={
+        main ? (
+          <Button
             title={main.label}
             icon={main.icon}
             loading={update.isPending && update.variables === main.status}
             disabled={update.isPending}
             onPress={() => update.mutate(main.status)}
           />
-        ) : null}
-        {rest.length ? (
-          <Row gap={space.md}>
-            {rest.map((step) => (
-              <View key={step.status} style={{ flex: 1 }}>
-                <Button
-                  title={step.label}
-                  icon={step.icon}
-                  variant={step.danger ? 'danger' : 'secondary'}
-                  loading={update.isPending && update.variables === step.status}
-                  disabled={update.isPending}
-                  onPress={() => update.mutate(step.status)}
-                />
-              </View>
-            ))}
-          </Row>
-        ) : null}
+        ) : null
+      }
+    >
+      <Row gap={space.lg}>
+        <Avatar name={a.customerName} size={56} />
+        <View style={{ flex: 1 }}>
+          <Txt variant="title">{a.customerName}</Txt>
+          {a.customerPhone ? <Txt muted>{formatPhone(a.customerPhone)}</Txt> : null}
+        </View>
+      </Row>
 
-        {a.customerPhone ? (
-          <Row gap={space.md} style={{ alignItems: 'stretch' }}>
-            <ActionTile icon="call" label="Ara" tone="success" onPress={() => Linking.openURL(`tel:${a.customerPhone}`)} />
-            <ActionTile
-              icon="logo-whatsapp"
-              label="WhatsApp"
-              tone="success"
-              onPress={() => Linking.openURL(`https://wa.me/${a.customerPhone.replace(/\D/g, '')}`)}
-            />
-          </Row>
-        ) : null}
-      </View>
-    </ScrollView>
+      <Panel>
+        <View>
+          <Txt variant="h2">
+            {a.startTime} - {a.endTime}
+          </Txt>
+          <Txt muted>
+            {formatLongDate(a.date)}, {a.staffName}
+          </Txt>
+        </View>
+        <View style={{ height: 1, backgroundColor: t.border }} />
+        {a.services.map((s, i) => (
+          <DetailRow key={`${s.serviceId}-${i}`} label={`${s.serviceName}, ${s.durationMinutes} dk`} value={formatMoney(s.price)} />
+        ))}
+        <DetailRow strong label="Toplam" value={formatMoney(a.totalPrice)} />
+      </Panel>
+
+      {a.notes ? (
+        <View style={{ gap: space.xs }}>
+          <Txt variant="h3">Müşteri notu</Txt>
+          <Txt>{a.notes}</Txt>
+        </View>
+      ) : null}
+
+      {a.customerPhone ? (
+        <Row gap={space.md}>
+          <Button title="Ara" icon="call-outline" variant="secondary" onPress={() => Linking.openURL(`tel:${a.customerPhone}`)} style={{ flex: 1 }} />
+          <Button
+            title="WhatsApp"
+            icon="logo-whatsapp"
+            variant="secondary"
+            onPress={() => Linking.openURL(`https://wa.me/${a.customerPhone.replace(/\D/g, '')}`)}
+            style={{ flex: 1 }}
+          />
+        </Row>
+      ) : null}
+
+      <ErrorBox message={update.error instanceof Error ? update.error.message : null} />
+      {rest.map((step) =>
+        step.danger ? (
+          <ConfirmButton
+            key={step.status}
+            title="Randevuyu iptal et"
+            question="Bu randevu iptal edilsin mi?"
+            confirmTitle="Evet, iptal et"
+            loading={update.isPending && update.variables === step.status}
+            disabled={update.isPending}
+            onConfirm={() => update.mutate(step.status)}
+          />
+        ) : (
+          <Button
+            key={step.status}
+            title={step.label}
+            icon={step.icon}
+            variant="secondary"
+            loading={update.isPending && update.variables === step.status}
+            disabled={update.isPending}
+            onPress={() => update.mutate(step.status)}
+          />
+        ),
+      )}
+    </Screen>
   );
 }

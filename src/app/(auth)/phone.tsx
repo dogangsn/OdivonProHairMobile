@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { normalizePhone } from '../../lib/phone';
 import { useSession } from '../../session/SessionProvider';
 import { AuthShell } from '../../ui/AuthShell';
-import { ErrorBox, Field, GradientButton, Txt } from '../../ui/components';
+import { ErrorBox, Field, Button, Txt } from '../../ui/components';
 
 /** Customer sign-in, step 1: phone number → SMS code. */
 export default function PhoneSignIn() {
@@ -32,7 +32,7 @@ export default function PhoneSignIn() {
   }
 
   return (
-    <AuthShell title="Hoş geldin 👋" subtitle="Telefon numarana 6 haneli bir giriş kodu gönderelim.">
+    <AuthShell title="Telefon numaran" subtitle="SMS ile 6 haneli bir giriş kodu göndereceğiz.">
       <Field
         label="Cep telefonu"
         icon="call-outline"
@@ -46,8 +46,8 @@ export default function PhoneSignIn() {
         autoFocus
       />
       <ErrorBox message={error} />
-      <GradientButton title="Kod gönder" onPress={submit} loading={busy} />
-      <Txt variant="caption" muted center>
+      <Button title="Kod gönder" onPress={submit} loading={busy} />
+      <Txt variant="caption" muted>
         Devam ederek Kullanım Koşulları’nı ve KVKK Aydınlatma Metni’ni kabul etmiş olursun.
       </Txt>
     </AuthShell>
